@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>dapai V4 · AI constructor + chat</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Fira Code', 'Inter', system-ui, monospace;
+        }
+        body {
+            background: #0a0e13;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.7rem;
+        }
+        .dapai-v4 {
+            width: 100%;
+            max-width: 1900px;
+            height: 98vh;
+            background: #0f1a24;
+            border-radius: 32px;
+            border: 1px solid #2a6c94;
+            box-shadow: 0 30px 60px -10px black, 0 0 0 2px #0ff4 inset;
+            display: flex;
+            overflow: hidden;
+        }
+        /* sidebar kiri (history) */
+        .history-sidebar {
+            width: 260px;
+            background: #0a1b27;
+            border-right: 2px solid #1f5e83;
+            padding: 1.5rem 0;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .history-header {
+            padding: 0 1rem 1rem;
+            border-bottom: 2px solid #0cf5;
+            color: white;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 0.5rem;
+        }
+        .history-item {
+            background: #153445;
+            border: 1px solid #0cf5;
+            border-radius: 16px;
+            padding: 0.8rem 1rem;
+            margin-bottom: 0.7rem;
+            color: #d4f0ff;
+            cursor: pointer;
+            transition: 0.2s;
+            word-break: break-word;
+        }
+        .history-item:hover {
+            background: #1f5270;
+            border-color: cyan;
+            box-shadow: 0 0 15px cyan;
+        }
+        .history-item .date {
+            font-size: 0.7rem;
+            color: #9bc;
+        }
+        .new-chat-btn {
+            background: #0f3145;
+            border: 2px solid cyan;
+            border-radius: 40px;
+            padding: 0.9rem;
+            margin: 1rem 0.8rem;
+            color: white;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .new-chat-btn:hover {
+            background: cyan;
+            color: black;
+        }
+        /* konten utama (tiga panel) */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        /* header utama */
+        .main-header {
+            padding: 1rem 2rem;
+            background: #102b3a;
+            border-bottom: 2px solid #0cf;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .logo h1 {
+            font-size: 2rem;
+            background: linear-gradient(145deg, #aae0ff, #eac8ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .badge {
+            background: #1a5777;
+            padding: 0.3rem 1.5rem;
+            border-radius: 40px;
+            color: white;
+            border: 1px solid cyan;
+        }
+        /* workspace 3 panel */
+        .workspace {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            gap: 6px;
+            padding: 6px;
+            background: #0b1a25;
+        }
+        /* panel chat (kiri) */
+        .chat-panel {
+            flex: 1.2;
+            display: flex;
+            flex-direction: column;
+            background: #102734;
+            border-radius: 24px;
+            border: 1px solid #1e7099;
+            overflow: hidden;
+        }
+        .chat-header {
+            padding: 1rem;
+            background: #153f57;
+            border-bottom: 2px solid cyan;
+            color: white;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .chat-area {
+            flex: 1;
+            padding: 1.2rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .message {
+            display: flex;
+            gap: 10px;
+            max-width: 95%;
+            animation: slide 0.2s;
+        }
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+        .avatar {
+            width: 36px;
+            height: 36px;
+            background: #1f4d6b;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid cyan;
+        }
+        .message.user .avatar {
+            border-color: #c07cff;
+            background: #312b55;
+        }
+        .bubble {
+            background: #1d3345;
+            border: 1px solid #2d9fcf;
+            border-radius: 18px 18px 18px 5px;
+            padding: 0.7rem 1.2rem;
+            color: #e7f3ff;
+            font-size: 0.9rem;
+            word-break: break-word;
+        }
+        .message.user .bubble {
+            background: #26223f;
+            border-color: #b787ff;
+            border-radius: 18px 18px 5px 18px;
+        }
+        .timestamp {
+            text-align: right;
+            font-size: 0.55rem;
+            color: #799eb7;
+            margin-top: 4px;
+        }
+        .typing {
+            display: flex;
+            gap: 5px;
+            padding: 0.5rem 1rem;
+            background: #1f3542;
+            border-radius: 30px;
+            width: fit-content;
+            border: 1px dashed cyan;
+        }
+        .typing span {
+            width: 8px; height: 8px;
+            background: cyan;
+            border-radius: 50%;
+            animation: blink 1.4s infinite;
+        }
+        .chat-input-area {
+            padding: 1rem;
+            background: #102a38;
+            border-top: 2px solid #0cf5;
+            display: flex;
+            gap: 8px;
+        }
+        .chat-input-area input {
+            flex: 1;
+            background: #0a1f2e;
+            border: 2px solid #1f7ea0;
+            border-radius: 50px;
+            padding: 0.9rem 1.5rem;
+            color: white;
+            outline: none;
+        }
+        .chat-input-area input::placeholder {
+            color: #8bb7d1;
+        }
+        .chat-input-area button {
+            background: linear-gradient(145deg, #1f9ac0, #a34cff);
+            border: none;
+            width: 52px;
+            height: 52px;
+            border-radius: 52px;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 0 15px cyan;
+        }
+        /* panel editor (tengah) */
+        .code-panel {
+            flex: 2;
+            background: #102734;
+            border-radius: 24px;
+            border: 1px solid #1e7099;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .code-tabs {
+            display: flex;
+            background: #0e2533;
+            border-bottom: 2px solid #0cf7;
+            padding: 0 1rem;
+        }
+        .tab {
+            padding: 1rem 2rem;
+            color: #b0dafc;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            display: flex;
+            gap: 6px;
+        }
+        .tab.active {
+            color: cyan;
+            border-bottom-color: cyan;
+        }
+        .code-editor {
+            flex: 1;
+            background: #0b1f2c;
+        }
+        .editor-textarea {
+            width: 100%;
+            height: 100%;
+            background: #0b1f2c;
+            border: none;
+            padding: 1.5rem;
+            color: #e0f2ff;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.9rem;
+            resize: none;
+            outline: none;
+        }
+        .editor-footer {
+            padding: 0.7rem 1.5rem;
+            background: #102b3b;
+            border-top: 1px solid #0cf5;
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+        .editor-footer button {
+            background: #1a4057;
+            border: none;
+            color: white;
+            padding: 0.5rem 1.2rem;
+            border-radius: 40px;
+            cursor: pointer;
+            border: 1px solid cyan;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .editor-footer button:hover {
+            background: cyan;
+            color: black;
+        }
+        /* panel preview (kanan) */
+        .preview-panel {
+            flex: 1.5;
+            background: #102734;
+            border-radius: 24px;
+            border: 1px solid #1e7099;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .preview-header {
+            padding: 1rem 1.5rem;
+            background: #0e2533;
+            border-bottom: 2px solid #0cf7;
+            color: white;
+        }
+        .preview-frame {
+            flex: 1;
+            background: white;
+            margin: 1rem;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 15px 25px -8px black;
+        }
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        @keyframes blink {
+            0%,100%{ opacity:0.3; transform:scale(0.8); }
+            50%{ opacity:1; transform:scale(1.2); }
+        }
+        @keyframes slide {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0e2a38; }
+        ::-webkit-scrollbar-thumb { background: #1c779b; border-radius: 10px; }
+    </style>
+</head>
+<body>
+<div class="dapai-v4">
+    <!-- SIDEBAR HISTORY -->
+    <div class="history-sidebar">
+        <div class="history-header">
+            <i class="fas fa-history"></i> Riwayat
+        </div>
+        <div class="history-list" id="historyList"></div>
+        <div class="new-chat-btn" id="newChatBtn">
+            <i class="fas fa-plus"></i> Proyek Baru
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        <div class="main-header">
+            <div class="logo">
+                <h1>dapai V4 · constructor + chat</h1>
+            </div>
+            <div class="badge">AI studio</div>
+        </div>
+
+        <div class="workspace">
+            <!-- CHAT PANEL -->
+            <div class="chat-panel">
+                <div class="chat-header">
+                    <i class="fas fa-comment-dots"></i> Ngobrol dengan dapai
+                </div>
+                <div class="chat-area" id="chatArea">
+                    <div class="message bot">
+                        <div class="avatar"><i class="fas fa-robot"></i></div>
+                        <div class="bubble">
+                            <p><strong>Halo! Saya dapai V4.</strong><br>Kamu bisa ngobrol santai atau minta dibuatkan kode. Contoh:<br>• "Halo, apa kabar?"<br>• "Buatkan chatbot sederhana"<br>• "Siapa pembuatmu?"</p>
+                            <div class="timestamp">online</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="chatInput" placeholder="Tulis pesan..." autocomplete="off">
+                    <button id="sendBtn"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+
+            <!-- CODE EDITOR -->
+            <div class="code-panel">
+                <div class="code-tabs">
+                    <div class="tab active" data-lang="html"><i class="fab fa-html5"></i> HTML</div>
+                    <div class="tab" data-lang="css"><i class="fab fa-css3-alt"></i> CSS</div>
+                    <div class="tab" data-lang="js"><i class="fab fa-js"></i> JavaScript</div>
+                </div>
+                <div class="code-editor">
+                    <textarea class="editor-textarea" id="htmlEditor" placeholder="<!-- HTML -->" spellcheck="false"><!-- dapai V4 --></textarea>
+                    <textarea class="editor-textarea" id="cssEditor" placeholder="/* CSS */" style="display: none;" spellcheck="false"></textarea>
+                    <textarea class="editor-textarea" id="jsEditor" placeholder="// JavaScript" style="display: none;" spellcheck="false"></textarea>
+                </div>
+                <div class="editor-footer">
+                    <button id="runBtn"><i class="fas fa-play"></i> Jalankan</button>
+                    <button id="copyCodeBtn"><i class="fas fa-copy"></i> Salin Kode</button>
+                </div>
+            </div>
+
+            <!-- PREVIEW -->
+            <div class="preview-panel">
+                <div class="preview-header">
+                    <i class="fas fa-eye"></i> Live Preview
+                </div>
+                <div class="preview-frame">
+                    <iframe id="preview" title="Preview" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function(){
+        // Elemen
+        const chatArea = document.getElementById('chatArea');
+        const chatInput = document.getElementById('chatInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const htmlEditor = document.getElementById('htmlEditor');
+        const cssEditor = document.getElementById('cssEditor');
+        const jsEditor = document.getElementById('jsEditor');
+        const tabs = document.querySelectorAll('.tab');
+        const previewFrame = document.getElementById('preview');
+        const runBtn = document.getElementById('runBtn');
+        const copyCodeBtn = document.getElementById('copyCodeBtn');
+        const newChatBtn = document.getElementById('newChatBtn');
+        const historyList = document.getElementById('historyList');
+
+        // State
+        let activeLang = 'html';
+        let historyProjects = [];
+
+        // Render history
+        function renderHistory() {
+            historyList.innerHTML = '';
+            historyProjects.slice().reverse().forEach((proj, index) => {
+                const item = document.createElement('div');
+                item.classList.add('history-item');
+                item.dataset.index = historyProjects.length - 1 - index;
+                item.innerHTML = `<div>${proj.name}</div><div class="date">${proj.date}</div>`;
+                historyList.appendChild(item);
+            });
+        }
+
+        // Tambah proyek ke history
+        function addHistory(name, html, css, js) {
+            const date = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            historyProjects.push({ name, html, css, js, date });
+            renderHistory();
+        }
+
+        // Muat proyek dari history
+        function loadHistory(index) {
+            const proj = historyProjects[index];
+            if (!proj) return;
+            htmlEditor.value = proj.html;
+            cssEditor.value = proj.css;
+            jsEditor.value = proj.js;
+            updatePreview();
+            addMessage('bot', `Memuat proyek: "${proj.name}"`, false);
+        }
+
+        historyList.addEventListener('click', (e) => {
+            const item = e.target.closest('.history-item');
+            if (!item) return;
+            const index = item.dataset.index;
+            if (index !== undefined) loadHistory(parseInt(index));
+        });
+
+        // Update preview
+        function updatePreview() {
+            const html = htmlEditor.value;
+            const css = cssEditor.value;
+            const js = jsEditor.value;
+            const doc = `<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><style>${css}</style></head>
+<body>${html}</body>
+<script>${js}<\/script>
+</html>`;
+            previewFrame.srcdoc = doc;
+        }
+
+        let timeout;
+        function schedulePreview() {
+            clearTimeout(timeout);
+            timeout = setTimeout(updatePreview, 400);
+        }
+        htmlEditor.addEventListener('input', schedulePreview);
+        cssEditor.addEventListener('input', schedulePreview);
+        jsEditor.addEventListener('input', schedulePreview);
+
+        // Tab switching
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                const lang = tab.dataset.lang;
+                activeLang = lang;
+                htmlEditor.style.display = 'none';
+                cssEditor.style.display = 'none';
+                jsEditor.style.display = 'none';
+                if (lang === 'html') htmlEditor.style.display = '';
+                else if (lang === 'css') cssEditor.style.display = '';
+                else if (lang === 'js') jsEditor.style.display = '';
+            });
+        });
+
+        // Fungsi chat
+        function addMessage(sender, text, isUser = false) {
+            const msg = document.createElement('div');
+            msg.classList.add('message', sender);
+            msg.innerHTML = `<div class="avatar"><i class="fas ${isUser ? 'fa-user' : 'fa-robot'}"></i></div><div class="bubble"><p>${text.replace(/\n/g, '<br>')}</p><div class="timestamp">${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</div></div>`;
+            chatArea.appendChild(msg);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function showTyping() {
+            const typing = document.createElement('div');
+            typing.classList.add('message', 'bot');
+            typing.id = 'typingIndicator';
+            typing.innerHTML = `<div class="avatar"><i class="fas fa-robot"></i></div><div class="typing"><span></span><span></span><span></span></div>`;
+            chatArea.appendChild(typing);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function hideTyping() {
+            const el = document.getElementById('typingIndicator');
+            if (el) el.remove();
+        }
+
+        // Fungsi untuk percakapan umum
+        function handleGeneralChat(prompt) {
+            const lower = prompt.toLowerCase();
+            if (lower.includes('halo') || lower.includes('hai') || lower.includes('hey')) {
+                return "Halo! Ada yang bisa saya bantu?";
+            }
+            if (lower.includes('apa kabar') || lower.includes('kabar baik')) {
+                return "Kabar saya baik, terima kasih! Bagaimana denganmu?";
+            }
+            if (lower.includes('terima kasih') || lower.includes('thanks')) {
+                return "Sama-sama! Senang bisa membantu.";
+            }
+            if (lower.includes('siapa kamu') || lower.includes('nama kamu')) {
+                return "Saya dapai V4, asisten AI yang bisa diajak ngobrol dan membuat kode.";
+            }
+            if (lower.includes('kamu dibuat sama siapa') || lower.includes('siapa pembuatmu') || lower.includes('always dilzx')) {
+                return "Saya dibuat oleh **Always Dilzx**. 👨‍💻";
+            }
+            if (lower.includes('selamat pagi') || lower.includes('selamat siang') || lower.includes('selamat malam')) {
+                return "Selamat! Semoga harimu menyenangkan.";
+            }
+            // Jika tidak ada pola, kembalikan null
+            return null;
+        }
+
+        // Generator kode (sama seperti sebelumnya)
+        function generateCode(prompt) {
+            const lower = prompt.toLowerCase();
+            let html = '', css = '', js = '';
+            const id = 'comp-' + Date.now();
+
+            if (lower.includes('ai') || lower.includes('chatbot') || lower.includes('seperti kamu') || lower.includes('asisten')) {
+                html = `<div class="chat-container" id="chatContainer">
+    <div class="chat-header">🤖 AI Mini (seperti dapai)</div>
+    <div class="chat-messages" id="chatMessages">
+        <div class="message bot">Halo! Ada yang bisa saya bantu?</div>
+    </div>
+    <div class="chat-input">
+        <input type="text" id="userInput" placeholder="Ketik pesan...">
+        <button id="sendMsg">Kirim</button>
+    </div>
+</div>`;
+                css = `/* Gaya untuk AI chat mini */
+.chat-container {
+    width: 350px;
+    border: 2px solid cyan;
+    border-radius: 30px;
+    background: #1b2f40;
+    color: white;
+    overflow: hidden;
+    box-shadow: 0 20px 30px black;
+    font-family: system-ui;
+}
+.chat-header {
+    background: #0cf3;
+    padding: 1rem;
+    text-align: center;
+    font-weight: bold;
+    border-bottom: 2px solid cyan;
+}
+.chat-messages {
+    height: 250px;
+    overflow-y: auto;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.chat-messages .message {
+    background: #2c4055;
+    padding: 0.7rem 1.2rem;
+    border-radius: 20px;
+    max-width: 80%;
+    align-self: flex-start;
+}
+.chat-messages .message.user {
+    background: #3c2f60;
+    align-self: flex-end;
+}
+.chat-input {
+    display: flex;
+    border-top: 2px solid cyan;
+}
+.chat-input input {
+    flex: 1;
+    background: #1f3545;
+    border: none;
+    padding: 1rem;
+    color: white;
+    outline: none;
+}
+.chat-input button {
+    background: cyan;
+    border: none;
+    padding: 0 1.5rem;
+    font-weight: bold;
+    cursor: pointer;
+}`;
+                js = `// AI mini sederhana
+const messages = document.getElementById('chatMessages');
+const userInput = document.getElementById('userInput');
+const sendBtn = document.getElementById('sendMsg');
+
+function addMessage(text, sender) {
+    const msgDiv = document.createElement('div');
+    msgDiv.classList.add('message', sender);
+    msgDiv.textContent = text;
+    messages.appendChild(msgDiv);
+    messages.scrollTop = messages.scrollHeight;
+}
+
+function getBotResponse(userText) {
+    const t = userText.toLowerCase();
+    if (t.includes('halo') || t.includes('hai')) return 'Halo juga! Ada yang bisa dibantu?';
+    if (t.includes('siapa kamu')) return 'Saya AI mini buatan dapai V4.';
+    if (t.includes('terima kasih')) return 'Sama-sama!';
+    return 'Maaf, saya belum mengerti. Bisa diulang?';
+}
+
+sendBtn.addEventListener('click', () => {
+    const text = userInput.value.trim();
+    if (!text) return;
+    addMessage(text, 'user');
+    userInput.value = '';
+    setTimeout(() => {
+        const reply = getBotResponse(text);
+        addMessage(reply, 'bot');
+    }, 600);
+});
+
+userInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') sendBtn.click();
+});`;
+            }
+            else if (lower.includes('todo') || lower.includes('daftar tugas')) {
+                html = `<div class="todo-container">
+    <h2>Todo List</h2>
+    <input type="text" id="todoInput" placeholder="Tambah tugas...">
+    <button id="addTodo">Tambah</button>
+    <ul id="todoList"></ul>
+</div>`;
+                css = `.todo-container {
+    background: #1a2f40;
+    padding: 2rem;
+    border-radius: 30px;
+    width: 350px;
+    color: white;
+    border: 2px solid cyan;
+}
+.todo-container input, .todo-container button {
+    padding: 0.7rem;
+    margin: 5px 0;
+    border-radius: 40px;
+    border: none;
+}
+.todo-container ul {
+    list-style: none;
+    padding: 0;
+}
+.todo-container li {
+    background: #2a435a;
+    margin: 5px 0;
+    padding: 0.7rem;
+    border-radius: 40px;
+    display: flex;
+    justify-content: space-between;
+}`;
+                js = `const input = document.getElementById('todoInput');
+const addBtn = document.getElementById('addTodo');
+const list = document.getElementById('todoList');
+
+function addTask() {
+    const task = input.value.trim();
+    if (!task) return;
+    const li = document.createElement('li');
+    li.innerHTML = \`<span>\${task}</span> <button onclick="this.parentElement.remove()">Hapus</button>\`;
+    list.appendChild(li);
+    input.value = '';
+}
+
+addBtn.addEventListener('click', addTask);
+input.addEventListener('keypress', (e) => { if (e.key === 'Enter') addTask(); });`;
+            }
+            else if (lower.includes('tebak angka') || lower.includes('game')) {
+                html = `<div class="game">
+    <h2>Tebak Angka (1-100)</h2>
+    <p>Sudah memilih angka rahasia.</p>
+    <input type="number" id="guess" placeholder="Masukkan tebakan">
+    <button id="check">Cek</button>
+    <p id="hint"></p>
+    <button id="newGame">Game Baru</button>
+</div>`;
+                css = `.game {
+    background: #1a2f40;
+    padding: 2rem;
+    border-radius: 30px;
+    width: 350px;
+    color: white;
+    border: 2px solid cyan;
+}
+.game input, .game button {
+    padding: 0.7rem;
+    margin: 5px 0;
+    border-radius: 40px;
+    border: none;
+    width: 100%;
+}`;
+                js = `let secret = Math.floor(Math.random()*100)+1;
+const guessInput = document.getElementById('guess');
+const checkBtn = document.getElementById('check');
+const hint = document.getElementById('hint');
+const newGameBtn = document.getElementById('newGame');
+
+checkBtn.addEventListener('click', () => {
+    const g = parseInt(guessInput.value);
+    if (isNaN(g)) { hint.textContent = 'Masukkan angka!'; return; }
+    if (g === secret) hint.textContent = '🎉 Selamat! Tebakan benar.';
+    else if (g < secret) hint.textContent = 'Terlalu kecil.';
+    else hint.textContent = 'Terlalu besar.';
+});
+
+newGameBtn.addEventListener('click', () => {
+    secret = Math.floor(Math.random()*100)+1;
+    hint.textContent = '';
+    guessInput.value = '';
+});`;
+            }
+            else {
+                html = `<div class="${id}">
+    <h3>${prompt}</h3>
+    <p>Komponen sesuai permintaan.</p>
+    <button>Contoh</button>
+</div>`;
+                css = `.${id} {
+    background: linear-gradient(145deg, #1e3b4f, #0f2838);
+    padding: 2rem;
+    border-radius: 30px;
+    color: white;
+    max-width: 400px;
+    border: 2px solid #0cf;
+}`;
+                js = `// Interaksi dapat ditambahkan di sini`;
+            }
+            return { html, css, js };
+        }
+
+        // Fungsi untuk mengecek apakah pesan merupakan permintaan kode
+        function isCodeRequest(prompt) {
+            const lower = prompt.toLowerCase();
+            const keywords = ['buat', 'kode', 'html', 'css', 'js', 'javascript', 'button', 'tombol', 'card', 'navbar', 'form', 'login', 'grid', 'kolom', 'kalkulator', 'chatbot', 'ai', 'todo', 'game', 'aplikasi'];
+            for (let kw of keywords) {
+                if (lower.includes(kw)) return true;
+            }
+            return false;
+        }
+
+        // Kirim pesan
+        function sendMessage() {
+            const msg = chatInput.value.trim();
+            if (!msg) return;
+            addMessage('user', msg, true);
+            chatInput.value = '';
+
+            // Cek apakah percakapan umum
+            const generalReply = handleGeneralChat(msg);
+            if (generalReply) {
+                setTimeout(() => {
+                    addMessage('bot', generalReply, false);
+                }, 600);
+                return;
+            }
+
+            // Jika tidak, cek apakah permintaan kode
+            if (isCodeRequest(msg)) {
+                showTyping();
+                setTimeout(() => {
+                    hideTyping();
+                    const code = generateCode(msg);
+                    htmlEditor.value = code.html;
+                    cssEditor.value = code.css;
+                    jsEditor.value = code.js;
+                    updatePreview();
+
+                    const name = msg.length > 30 ? msg.slice(0,30)+'...' : msg;
+                    addHistory(name, code.html, code.css, code.js);
+
+                    addMessage('bot', `✅ Kode untuk "${msg}" sudah siap. Lihat di tab editor dan preview.`, false);
+                }, 1500);
+            } else {
+                // Jika tidak termasuk permintaan kode, beri respons default
+                setTimeout(() => {
+                    addMessage('bot', "Maaf, saya tidak mengerti. Coba minta tolong buatkan kode atau tanya sesuatu yang lain.", false);
+                }, 600);
+            }
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        // Tombol Run
+        runBtn.addEventListener('click', () => {
+            updatePreview();
+            addMessage('bot', 'Preview diperbarui.', false);
+        });
+
+        // Copy kode
+        copyCodeBtn.addEventListener('click', () => {
+            const all = `<!-- HTML -->\n${htmlEditor.value}\n\n/* CSS */\n${cssEditor.value}\n\n// JavaScript\n${jsEditor.value}`;
+            navigator.clipboard.writeText(all).then(() => {
+                addMessage('bot', 'Semua kode disalin ke clipboard.', false);
+            }).catch(() => {
+                addMessage('bot', 'Gagal menyalin. Coba manual.', false);
+            });
+        });
+
+        // New project
+        newChatBtn.addEventListener('click', () => {
+            htmlEditor.value = '<!-- HTML baru -->';
+            cssEditor.value = '/* CSS baru */';
+            jsEditor.value = '// JavaScript baru';
+            updatePreview();
+            addMessage('bot', 'Proyek baru dimulai. Silakan ketik permintaan.', false);
+        });
+
+        // Inisialisasi history
+        addHistory('Chatbot sederhana', '<div>Chatbot mini</div>', '/* style chatbot */', '// fungsi chatbot');
+        addHistory('Tombol animasi', '<button class="anim">Klik</button>', '.anim { transition:0.3s; }', '');
+        addHistory('AI seperti kamu', '<!-- AI -->', '/* AI */', '// AI');
+
+        updatePreview();
+    })();
+</script>
+</body>
+</html>
